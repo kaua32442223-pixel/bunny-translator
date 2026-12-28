@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#174f40">
+<title>Bunny Translator</title>
+<style>
+:root{--green:#174f40;--green2:#246b55;--cream:#fbf8ef;--ink:#20372f;--muted:#66776f;--line:#e6e7dc;--mint:#e8f1e9;--white:#fff}
+*{box-sizing:border-box} body{margin:0;background:var(--cream);color:var(--ink);font-family:ui-rounded,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:22px 20px 28px;border-radius:0 0 28px 28px}
+.wrap{max-width:760px;margin:auto} .brand{font-size:13px;letter-spacing:.16em;font-weight:800;opacity:.85}
+h1{font-size:32px;margin:12px 0 5px} header p{margin:0;color:#dcebe2;line-height:1.5}
+main{padding:18px 16px 42px;max-width:760px;margin:auto}
+.card{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 5px 18px #233c2c0a}
+h2{font-size:19px;margin:0 0 7px}.sub{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 14px}
+.pill{display:inline-block;background:var(--mint);color:var(--green);padding:6px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.bigbtn{border:0;border-radius:16px;background:var(--green);color:white;font-size:16px;font-weight:750;padding:15px 18px;width:100%;cursor:pointer}
+.bigbtn:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#edf3ed;color:var(--green)}
+.status{font-size:14px;color:var(--muted);margin:12px 0 0;min-height:22px}
+audio{width:100%;margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.choice{border:1px solid var(--line);background:#fff;border-radius:15px;padding:13px 10px;text-align:left;color:var(--ink);cursor:pointer;min-height:82px}
+.choice strong{display:block;font-size:14px;margin-top:5px}.choice span{font-size:22px}
+.choice[aria-pressed="true"]{border:2px solid var(--green);background:var(--mint)}
+.result{background:#f0f5ef;border-radius:16px;padding:15px;line-height:1.55;margin-top:14px}
+.result strong{color:var(--green)} .note{font-size:12px;color:var(--muted);line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 30px}
+@media(min-width:600px){h1{font-size:38px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">🐰 BUNNY TRANSLATOR</div>
+  <h1>Entenda melhor seu coelhinho.</h1>
+  <p>Observe os sons e comportamentos — sem adivinhar o que ele está pensando.</p>
+</div></header>
+<main>
+  <div class="card">
+    <span class="pill">FERRAMENTA DE OBSERVAÇÃO</span>
+    <h2 style="margin-top:12px">🎙️ Gravar um som</h2>
+    <p class="sub">Grave um som do seu coelho para guardar e ouvir. O app ainda não consegue identificar automaticamente o significado do áudio.</p>
+    <button class="bigbtn" id="record">Começar gravação</button>
+    <p class="status" id="recordStatus" role="status">A gravação só começa depois que você permitir o microfone.</p>
+    <audio id="playback" controls hidden></audio>
+  </div>
+
+  <div class="card">
+    <h2>🐾 O que ele está fazendo?</h2>
+    <p class="sub">Escolha o comportamento que você observou. O resultado mostra uma possibilidade, não uma tradução garantida.</p>
+    <div class="grid" id="choices">
+      <button class="choice" data-key="binky" aria-pressed="false"><span>🐇</span><strong>Saltos e pulinhos</strong></button>
+      <button class="choice" data-key="thump" aria-pressed="false"><span>🐾</span><strong>Bate a pata no chão</strong></button>
+      <button class="choice" data-key="tooth" aria-pressed="false"><span>💤</span><strong>Faz um ronronar baixinho</strong></button>
+      <button class="choice" data-key="hide" aria-pressed="false"><span>🏠</span><strong>Se esconde</strong></button>
+      <button class="choice" data-key="lick" aria-pressed="false"><span>❤️</span><strong>Lambe você</strong></button>
+      <button class="choice" data-key="still" aria-pressed="false"><span>👀</span><strong>Fica imóvel e alerta</strong></button>
+    </div>
+    <div class="result" id="result" aria-live="polite"><strong>Escolha um comportamento</strong><br>Vamos mostrar o que ele pode indicar e o que observar em seguida.</div>
+  </div>
+
+  <div class="card">
+    <h2>📓 Diário do coelhinho</h2>
+    <p class="sub">Anote o que aconteceu para perceber padrões ao longo do tempo.</p>
+    <textarea id="diary" rows="3" placeholder="Ex.: Depois de ouvir um barulho, ele bateu a pata..." style="width:100%;border:1px solid var(--line);border-radius:13px;padding:12px;font:inherit;resize:vertical"></textarea>
+    <button class="bigbtn secondary" id="save" style="margin-top:10px">Guardar anotação neste aparelho</button>
+    <p class="status" id="saveStatus" role="status"></p>
+  </div>
+  <p class="note">Aviso: este protótipo educativo não diagnostica doenças nem traduz literalmente a linguagem dos coelhos. Se ele parar de comer, fizer menos cocô, parecer com dor ou tiver dificuldade para respirar, avise um adulto e procure um veterinário que atenda coelhos.</p>
+</main>
+<footer>Bunny Translator • Protótipo inicial</footer>
+<script>
+const interpretations={
+ binky:["Pode indicar alegria, energia ou empolgação.","Veja se ele está em um ambiente seguro e se continua se movimentando normalmente."],
+ thump:["Pode ser um sinal de alerta, medo ou incômodo com algo no ambiente.","Observe se houve um barulho, movimento ou mudança perto dele."],
+ tooth:["Um rangido bem suave pode acontecer quando o coelho está relaxado. Rangido forte ou acompanhado de postura encolhida pode indicar dor.","Observe a postura, o apetite e se ele está agindo como de costume."],
+ hide:["Pode estar procurando um lugar seguro, descansando ou reagindo a algo que o assustou.","Dê espaço e veja se ele sai quando o ambiente fica calmo. Se isso for novo e vier com falta de apetite, procure um veterinário."],
+ lick:["Pode ser cuidado social ou uma forma de interação amigável.","Observe se o corpo está relaxado e se ele pode se afastar quando quiser."],
+ still:["Pode estar escutando ou avaliando algo que chamou sua atenção.","Mantenha o ambiente tranquilo e veja o que chamou a atenção dele."]
+};
+document.querySelectorAll(".choice").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll(".choice").forEach(b=>b.setAttribute("aria-pressed","false"));
+ btn.setAttribute("aria-pressed","true");
+ const [meaning,observe]=interpretations[btn.dataset.key];
+ document.getElementById("result").innerHTML="<strong>O que pode significar:</strong><br>"+meaning+"<br><br><strong>O que observar:</strong><br>"+observe;
+}));
+let recorder=null,chunks=[],stream=null;
+const recBtn=document.getElementById("record"), status=document.getElementById("recordStatus"), audio=document.getElementById("playback");
+recBtn.addEventListener("click",async()=>{
+ if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+  status.textContent="Para usar o microfone, abra este app em uma página HTTPS ou em localhost. O arquivo aberto diretamente pode não permitir gravação.";
+  return;
+ }
+ if(recorder && recorder.state==="recording"){recorder.stop();recBtn.textContent="Começar gravação";return;}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
+   audio.src=URL.createObjectURL(blob);audio.hidden=false;
+   stream.getTracks().forEach(t=>t.stop());
+   status.textContent="Gravação pronta. Você pode ouvir aqui.";
+  };
+  recorder.start();recBtn.textContent="Parar gravação";status.textContent="Gravando… fale perto do coelhinho sem assustá-lo.";
+ }catch(e){status.textContent="Não foi possível acessar o microfone. Confira a permissão do navegador.";}
+});
+document.getElementById("save").addEventListener("click",()=>{
+ const value=document.getElementById("diary").value.trim();
+ const out=document.getElementById("saveStatus");
+ if(!value){out.textContent="Escreva uma anotação primeiro.";return;}
+ try{
+  const entries=JSON.parse(localStorage.getItem("bunnyDiary")||"[]");
+  entries.push({date:new Date().toLocaleString("pt-BR"),text:value});
+  localStorage.setItem("bunnyDiary",JSON.stringify(entries));
+  document.getElementById("diary").value="";
+  out.textContent="Anotação guardada neste aparelho.";
+ }catch(e){out.textContent="Não foi possível guardar neste navegador.";}
+});
+</script>
+</body>
+</html>
